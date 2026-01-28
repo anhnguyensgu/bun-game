@@ -1,0 +1,148 @@
+syntax = "proto3";
+
+package game.v1;
+
+// ============================================================================
+// Connection & Control Messages (reliable channel)
+// ============================================================================
+
+// Client sends Hello to initiate connection
+message Hello {
+  uint32 protocol_version = 1;
+  string client_version = 2;
+}
+
+// Server responds with Welcome, assigning a connection ID
+message Welcome {
+  uint32 conn_id = 1;
+  uint32 server_tick = 2;
+  uint32 tick_rate = 3; // ticks per second (e.g., 20)
+}
+
+// Client requests to join the game
+message Join {
+  string player_name = 1;
+}
+
+// Server confirms join with player info
+message Joined {
+  uint32 player_id = 1;
+  float spawn_x = 2;
+  float spawn_y = 3;
+}
+
+// Either side can send to disconnect
+message Disconnect {
+  DisconnectReason reason = 1;
+}
+
+enum DisconnectReason {
+  DISCONNECT_REASON_UNSPECIFIED = 0;
+  DISCONNECT_REASON_CLIENT_QUIT = 1;
+  DISCONNECT_REASON_TIMEOUT = 2;
+  DISCONNECT_REASON_KICKED = 3;
+  DISCONNECT_REASON_SERVER_SHUTDOWN = 4;
+}
+
+// ============================================================================
+// Input Messages (unreliable channel - high frequency)
+// ============================================================================
+
+message Input {
+  // Bitmask for button states (recommended approach)
+  // bit 0: up, bit 1: down, bit 2: left, bit 3: right
+  // bit 4: action1, bit 5: action2, etc.
+  uint32 buttons = 1;
+
+  // Optional: analog movement axes (-1.0 to 1.0)
+  float move_x = 2;
+  float move_y = 3;
+
+  // Optional: aim direction
+  float aim_x = 4;
+  float aim_y = 5;
+
+  // Client's local tick when input was generated
+  uint32 client_tick = 6;
+
+  // Sequential input number for ack tracking
+  uint32 input_seq = 7;
+}
+
+// Button bitmask constants (for reference)
+// const BUTTON_UP = 1 << 0;      // 0x01
+// const BUTTON_DOWN = 1 << 1;    // 0x02
+// const BUTTON_LEFT = 1 << 2;    // 0x04
+// const BUTTON_RIGHT = 1 << 3;   // 0x08
+// const BUTTON_ACTION1 = 1 << 4; // 0x10
+// const BUTTON_ACTION2 = 1 << 5; // 0x20
+
+// ============================================================================
+// State Messages (unreliable channel - server broadcasts)
+// ============================================================================
+
+message Entity {
+  uint32 entity_id = 1;
+  EntityType entity_type = 2;
+  float x = 3;
+  float y = 4;
+  float vx = 5; // velocity x (for interpolation)
+  float vy = 6; // velocity y (for interpolation)
+  float rotation = 7;
+  uint32 state_flags = 8; // entity-specific state bits
+}
+
+enum EntityType {
+  ENTITY_TYPE_UNSPECIFIED = 0;
+  ENTITY_TYPE_PLAYER = 1;
+  ENTITY_TYPE_PROJECTILE = 2;
+  ENTITY_TYPE_PICKUP = 3;
+}
+
+message Snapshot {
+  uint32 server_tick = 1;
+  uint32 ack_input_seq = 2; // last processed input seq for this client
+  repeated Entity entities = 3;
+}
+
+// ============================================================================
+// Event Messages (reliable channel)
+// ============================================================================
+
+message ChatMessage {
+  uint32 sender_id = 1;
+  string text = 2;
+  uint32 timestamp = 3;
+}
+
+message PlayerEvent {
+  uint32 player_id = 1;
+  PlayerEventType event_type = 2;
+  string player_name = 3;
+}
+
+enum PlayerEventType {
+  PLAYER_EVENT_TYPE_UNSPECIFIED = 0;
+  PLAYER_EVENT_TYPE_JOINED = 1;
+  PLAYER_EVENT_TYPE_LEFT = 2;
+  PLAYER_EVENT_TYPE_DIED = 3;
+  PLAYER_EVENT_TYPE_RESPAWNED = 4;
+}
+
+// ============================================================================
+// Wrapper message for multiplexing (optional, can use channel byte instead)
+// ============================================================================
+
+message GameMessage {
+  oneof payload {
+    Hello hello = 1;
+    Welcome welcome = 2;
+    Join join = 3;
+    Joined joined = 4;
+    Disconnect disconnect = 5;
+    Input input = 6;
+    Snapshot snapshot = 7;
+    ChatMessage chat = 8;
+    PlayerEvent player_event = 9;
+  }
+}

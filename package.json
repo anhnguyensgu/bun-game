@@ -1,0 +1,22 @@
+{
+  "name": "bun-game",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@bufbuild/buf": "^1.64.0",
+    "@types/bun": "latest",
+    "ts-proto": "^2.11.1"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "scripts": {
+    "start": "bun run index.ts",
+    "test-client": "bun run test_client.ts",
+    "proto:gen": "buf generate"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.11.0"
+  }
+}
